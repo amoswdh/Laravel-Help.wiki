@@ -17,20 +17,20 @@
 
 那我们应该使用组件还是框架呢？答案是，使用正确的工具做正确的事，如果能通过一些PHP组件快速实现小型项目，那就使用组件，如果有多个团队成员开发大型项目，而且能从框架提供的约定准则和结构中受益，那就使用框架（如果是在纠结使用什么框架，那么选择Laravel吧，它不会让你失望），使用框架能够引导并加速项目的开发。
 
-PS：这句话也适用于语言之争，用正确的语言做正确的事，没事少BB，这是学院君对语言之争的态度和立场。
+> PS：这句话也适用于语言之争，用正确的语言做正确的事，没事少BB，这是学院君对语言之争的态度和立场。
 
 # 3、使用组件
 ## Packagist
 我们在Packagist中查找PHP组件，这个网站用于收集PHP组件，最好的PHP组件在Packagist中都能找到。
 
-Packagist
+![](https://static.laravelacademy.org/wp-content/uploads/2016/05/Packagist.png)
 
 比如我们想使用一个http组件用于收发HTTP消息，在搜索框中搜索http，得到的第一个结果就是Guzzle，就用它吧。
 
 ## Composer
 Packagist是查找PHP组件的社区，Composer则是安装PHP组件的工具。Composer是PHP的依赖管理器，运行在命令行中，你告诉Composer需要哪些组件，Composer会下载并把这些组件自动加载到你的项目中，就这么简单。
 
-Composer和Packagist紧密合作，如果你告诉Composer想要使用guzzlehttp/guzzle组件，Composer会从Packagist中获取guzzlehttp/guzzle组件，找到这个组件的仓库地址，确定要使用哪个版本，还能找出这个组件的依赖，然后把guzzlehttp/guzzle组件及其依赖下载到你的项目中。
+Composer和Packagist紧密合作，如果你告诉Composer想要使用guzzlehttp/guzzle组件，Composer会从Packagist中获取**guzzlehttp/guzzle**组件，找到这个组件的仓库地址，确定要使用哪个版本，还能找出这个组件的依赖，然后把**guzzlehttp/guzzle**组件及其依赖下载到你的项目中。
 
 此外，Composer会为项目中的所有PHP组件自动生成符合PSR标准的自动加载器，有效地抽象了依赖管理和自动加载，所以，对PHP社区来说，Composer是最重要的附加工具，没有之一，想想之前我们要使用诸如include、require、spl_autoload_register来手动实现自动加载的痛苦日子，这一点也不为过。
 
@@ -42,29 +42,36 @@ Composer和Packagist紧密合作，如果你告诉Composer想要使用guzzlehttp
 ## 安装组件
 开始之前，先看看哪些任务可以使用现有的PHP组件解决：我们需要一个可以迭代处理csv文件数据的组件，此外还要向csv文件中的每个URL发送HTTP请求，因此还需要一个可以发送HTTP请求并检查HTTP响应的组件。
 
-浏览Packagist后，我们找到guzzlehttp/guzzle和league/csv两个组件，前者用于处理HTTP消息，后者用于处理CSV数据。下面我们在项目最顶层运行如下命令：
+浏览Packagist后，我们找到**guzzlehttp/guzzle**和**league/csv**两个组件，前者用于处理HTTP消息，后者用于处理CSV数据。下面我们在项目最顶层运行如下命令：
 
+``` php
 composer require guzzlehttp/guzzle
 composer require league/csv
+```
+
 Composer会将依赖安装到根目录的vendor目录下，安装完成后，会在根目录下生成composer.json和composer.lock文件：
 
-guzzlehttp+csv
+![](https://static.laravelacademy.org/wp-content/uploads/2016/05/guzzlehttp-csv.png)
+
 composer.lock文件中会列出项目使用的所有PHP组件，以及组件的具体版本号，这其实是锁定了项目，让项目只能使用具体版本的PHP组件。这样的好处是，composer会下载这个文件中列出的具体版本，而不管Packagist中可用的最新版本是多少，你应该把composer.lock文件纳入版本控制，这样让团队成员使用的PHP版本和你一样，如果本地开发和服务器使用的PHP组件版本相同，可以尽量降低由组件版本不同导致的bug。
 
 如果确实要下载最新版本的组件并更新composer.lock，可以使用composer update命令。
 
 ## 自动加载
+
 接下来我们来编写应用代码，在根目录下创建一个scan.php文件，然后在该文件顶部使用require导入Composer创建的自动加载器：
 
-
+``` php
 <?php
 require 'vendor/autoload.php';
+```
+
 Composer创建的自动加载器其实就是个名为autoload.php的文件，保存在vendor目录中，Composer下载各个PHP组件时，会检查每个组件的composer.json文件，确定如何加载该组件，得到这个信息后，Composer会在本地为该组件创建一个符合PSR标准的自动加载器。这样我们就可以实例化项目中的任何PHP组件，这些组件按需自动加载。
 
 ## 编写代码
 
 下面我们正式使用Guzzle和CSV组件编写scan.php代码：
-
+``` php
 <?php
 //使用composer自动加载器
 require 'vendor/autoload.php';
@@ -88,13 +95,17 @@ foreach ($csv as $csvRow) {
             echo $csvRow[0] . PHP_EOL;
     }
 }
+```
 下面我们在urls.csv中添加一些URL，一行一个，而且至少有一个是死链：
 
-urls-csv
+![](https://static.laravelacademy.org/wp-content/uploads/2016/05/urls-csv.png)
 
 然后打开终端，执行scan.php脚本：
 
+``` php
 php scan.php urls.csv
+```
+
 我们传入了两个参数，第一个是脚本文件scan.php的路径，另一个是CSV文件的路径。输出如下：
 
-invalid-url
+![](https://static.laravelacademy.org/wp-content/uploads/2016/05/invalid-url.png)
